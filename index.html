@@ -186,6 +186,16 @@
   .toast.show{transform:translateY(0);opacity:1}
   .footer-credit{text-align:center;padding:14px;font-size:.78rem;color:var(--muted);border-top:1px solid rgba(255,255,255,.05)}
   .footer-credit strong{color:var(--gold)}
+  /* LEVEL CARDS */
+  .level-card{background:var(--card);border:2px solid rgba(255,255,255,.07);border-radius:18px;
+    padding:16px 22px;cursor:pointer;transition:all .2s;text-align:center;min-width:110px}
+  .level-card:hover{transform:translateY(-3px)}
+  #lv-easy.selected{border-color:var(--green);background:rgba(0,208,132,.1);transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,208,132,.2)}
+  #lv-medium.selected{border-color:var(--gold);background:rgba(245,166,35,.1);transform:translateY(-3px);box-shadow:0 8px 28px rgba(245,166,35,.2)}
+  #lv-hard.selected{border-color:var(--red);background:rgba(255,71,87,.1);transform:translateY(-3px);box-shadow:0 8px 28px rgba(255,71,87,.2)}
+  .lv-icon{font-size:1.8rem;margin-bottom:6px}
+  .lv-name{font-family:'Kanit',sans-serif;font-size:1rem;font-weight:700;color:var(--text);margin-bottom:3px}
+  .lv-desc{font-size:.75rem;color:var(--muted)}
   @media(max-width:480px){
     .site-header{padding:10px 14px}
     .question-card{padding:20px 14px}
@@ -259,10 +269,31 @@
       <div class="mode-card" onclick="selectMode('div')"><div class="icon">➗</div><div class="name">การหาร</div><div class="desc">เลข 3 หลัก ÷ เลข 1-2 หลัก</div></div>
       <div class="mode-card" onclick="selectMode('mix')"><div class="icon">🎲</div><div class="name">สุ่มผสม</div><div class="desc">โจทย์หลากหลายทุกประเภท</div></div>
     </div>
-    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center">
+    <!-- DIFFICULTY -->
+    <div style="margin-top:18px;text-align:center">
+      <div style="font-family:'Kanit',sans-serif;font-size:.95rem;font-weight:700;color:var(--muted);margin-bottom:12px;letter-spacing:1px;text-transform:uppercase">เลือกระดับความยาก</div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap" id="level-cards">
+        <div class="level-card selected" id="lv-easy" onclick="selectLevel('easy')">
+          <div class="lv-icon">🟢</div>
+          <div class="lv-name">ง่าย</div>
+          <div class="lv-desc">เลข 2 หลัก</div>
+        </div>
+        <div class="level-card" id="lv-medium" onclick="selectLevel('medium')">
+          <div class="lv-icon">🟡</div>
+          <div class="lv-name">ปานกลาง</div>
+          <div class="lv-desc">เลข 3 หลัก</div>
+        </div>
+        <div class="level-card" id="lv-hard" onclick="selectLevel('hard')">
+          <div class="lv-icon">🔴</div>
+          <div class="lv-name">ยาก</div>
+          <div class="lv-desc">เลข 3-4 หลัก</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:14px">
       <span class="text-muted">จำนวนข้อ:</span>
       <select id="qcount-select" style="background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 14px;color:var(--text);font-family:'Sarabun',sans-serif;font-size:.92rem;outline:none">
-        <option value="10">10 ข้อ</option><option value="20" selected>20 ข้อ</option><option value="30">30 ข้อ</option>
+        <option value="5" selected>5 ข้อ</option><option value="10">10 ข้อ</option><option value="20">20 ข้อ</option><option value="30">30 ข้อ</option>
       </select>
       <span class="text-muted">เวลาต่อข้อ:</span>
       <select id="time-select" style="background:var(--card);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 14px;color:var(--text);font-family:'Sarabun',sans-serif;font-size:.92rem;outline:none">
@@ -537,28 +568,44 @@ function selectMode(m){
   currentMode=m; setTimeout(()=>startDrill(),300);
 }
 
+// ============ LEVEL ============
+let currentLevel='easy';
+function selectLevel(lv){
+  currentLevel=lv;
+  ['easy','medium','hard'].forEach(l=>{
+    document.getElementById('lv-'+l).classList.toggle('selected',l===lv);
+  });
+}
+
 // ============ DRILL ============
 const modeNames={add:'การบวก ➕',sub:'การลบ ➖',mul:'การคูณ ✖️',div:'การหาร ➗',mix:'สุ่มผสม 🎲'};
+const levelNames={easy:'🟢 ง่าย',medium:'🟡 ปานกลาง',hard:'🔴 ยาก'};
 const opSym={add:'+',sub:'−',mul:'×',div:'÷'};
 function ri(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
-function genQ(op){
+function genQ(op,lv){
   if(op==='mix') op=['add','sub','mul','div'][ri(0,3)];
   let a,b,ans;
-  if(op==='add'){a=ri(100,999);b=ri(100,999);ans=a+b;}
-  else if(op==='sub'){a=ri(200,999);b=ri(100,a);ans=a-b;}
-  else if(op==='mul'){a=ri(100,999);b=ri(2,99);ans=a*b;}
-  else{b=ri(2,99);ans=ri(2,99);a=b*ans;}
+  // ช่วงตัวเลขตามระดับ
+  const r = lv==='easy'
+    ? {a1:10,a2:99,b1:10,b2:99,m1:2,m2:9,d1:2,d2:9}
+    : lv==='medium'
+    ? {a1:100,a2:999,b1:100,b2:999,m1:2,m2:99,d1:2,d2:99}
+    : {a1:100,a2:9999,b1:100,b2:9999,m1:10,m2:99,d1:2,d2:99};
+  if(op==='add'){a=ri(r.a1,r.a2);b=ri(r.b1,r.b2);ans=a+b;}
+  else if(op==='sub'){a=ri(r.a1*2,r.a2*2>9999?9999:r.a2*2);b=ri(r.b1,a);ans=a-b;}
+  else if(op==='mul'){a=ri(r.a1,r.a2);b=ri(r.m1,r.m2);ans=a*b;}
+  else{b=ri(r.d1,r.d2);ans=ri(r.d1,r.d2);a=b*ans;}
   return{op,a,b,ans};
 }
 function startDrill(){
   if(!currentMode) return;
   totalQ=parseInt(document.getElementById('qcount-select').value);
   timePerQ=parseInt(document.getElementById('time-select').value);
-  questions=Array.from({length:totalQ},()=>genQ(currentMode));
+  questions=Array.from({length:totalQ},()=>genQ(currentMode,currentLevel));
   qIndex=0;score=0;drillStartTime=Date.now();
   showScreen('screen-drill');
   document.getElementById('drill-q-total').textContent=totalQ;
-  document.getElementById('drill-mode-label').textContent=modeNames[currentMode];
+  document.getElementById('drill-mode-label').textContent=modeNames[currentMode]+' · '+levelNames[currentLevel];
   renderQ();
 }
 function startDrillAgain(){startDrill();}
@@ -653,7 +700,7 @@ async function finishDrill(){
     return;
   }
   sm.innerHTML='<span class="spinning">⏳</span> กำลังบันทึกลง Google Sheets...';
-  const rec={student:currentStudent,mode:currentMode,score,total:done,pct,timeSec:totalSec,date:new Date().toISOString()};
+  const rec={student:currentStudent,mode:currentMode,level:currentLevel,score,total:done,pct,timeSec:totalSec,date:new Date().toISOString()};
   const res=await postRecord(rec);
   if(res.ok){sm.className='sync-result-msg ok';sm.textContent='✅ บันทึกลง Google Sheets สำเร็จ!';}
   else{sm.className='sync-result-msg err';sm.textContent='❌ บันทึกไม่สำเร็จ – ตรวจสอบการเชื่อมต่อ';}
