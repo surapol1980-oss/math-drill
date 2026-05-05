@@ -14,12 +14,12 @@ function doPost(e) {
     // สร้าง sheet และ header ถ้ายังไม่มี
     if (!sheet) {
       sheet = ss.insertSheet(SHEET_NAME);
-      sheet.getRange(1, 1, 1, 10).setValues([[
+      sheet.getRange(1, 1, 1, 11).setValues([[
         "วันที่-เวลา", "ชื่อนักเรียน", "ชั้น", "เลขที่",
-        "ประเภท", "คะแนน(%)", "ถูก", "ทั้งหมด", "เวลา(วินาที)", "สถานะ"
+        "ประเภท", "ระดับ", "คะแนน(%)", "ถูก", "ทั้งหมด", "เวลา(วินาที)", "สถานะ"
       ]]);
       // จัดรูปแบบ header
-      const headerRange = sheet.getRange(1, 1, 1, 10);
+      const headerRange = sheet.getRange(1, 1, 1, 11);
       headerRange.setBackground("#0f3460");
       headerRange.setFontColor("#ffffff");
       headerRange.setFontWeight("bold");
@@ -30,12 +30,14 @@ function doPost(e) {
     const d = new Date(data.date);
     const thaiDate = Utilities.formatDate(d, "Asia/Bangkok", "dd/MM/yyyy HH:mm:ss");
 
+    const levelNames = { easy:"ง่าย", medium:"ปานกลาง", hard:"ยาก" };
     const row = [
       thaiDate,
       data.student?.name || "",
       data.student?.class || "",
       data.student?.no || "",
       opNames[data.mode] || data.mode,
+      levelNames[data.level] || data.level || "ปานกลาง",
       data.pct,
       data.score,
       data.total,
@@ -47,7 +49,7 @@ function doPost(e) {
 
     // สีแถวตามผล
     const lastRow = sheet.getLastRow();
-    const statusCell = sheet.getRange(lastRow, 10);
+    const statusCell = sheet.getRange(lastRow, 11);
     if (data.pct >= 80) {
       statusCell.setBackground("#d4edda").setFontColor("#155724");
     } else if (data.pct >= 70) {
@@ -57,7 +59,7 @@ function doPost(e) {
     }
 
     // ปรับความกว้างคอลัมน์อัตโนมัติ
-    sheet.autoResizeColumns(1, 10);
+    sheet.autoResizeColumns(1, 11);
 
     return ContentService.createTextOutput(
       JSON.stringify({ status: "ok", row: lastRow })
